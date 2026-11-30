@@ -664,14 +664,14 @@
         msgEl.textContent = `Nilai ${scoreLabel} (${judgeLabel}) untuk ${candidateData.name} berhasil disimpan ke spreadsheet.`;
 
         openSaveSuccessModal(
-          `Penilaian ${judgeLabel} untuk peserta "${candidateData.name}" dengan skor ${scoreLabel} sudah dikirim ke spreadsheet.`
+          `${judgeLabel}'s assessment for participant "${candidateData.name}" with a score of ${scoreLabel} has been submitted.`
         );
       } catch (err) {
         msgEl.className = 'text-xs mt-1 text-rose-600 font-semibold block';
         msgEl.textContent = `Gagal mengirim ke spreadsheet: ${err.message}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Simpan ke Spreadsheet';
+        btn.textContent = 'Save';
       }
     }
 
