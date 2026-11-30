@@ -36,29 +36,29 @@
     <div class="relative z-10 w-full px-4 sm:px-6 lg:px-8">
       <nav class="flex flex-wrap items-center justify-between gap-3 py-4 border-b border-white/15">
         <div class="flex items-center gap-3">
-          <a href="https://Bapperida.github.io/2026YEP/"
+          <a href="https://Bapperidapkl.github.io/2026YEP/"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold transition">
-            &larr; Database Peserta
+            &larr; Back to Database
           </a>
           <div>
-            <div class="font-extrabold text-base sm:text-lg leading-none tracking-wide">INPUT PENILAIAN YEP 2026</div>
-            <div class="text-[11px] text-sky-100/90 mt-0.5">Terhubung ke Spreadsheet Form Penilaian YEP 2026</div>
+            <div class="font-extrabold text-base sm:text-lg leading-none tracking-wide">2026 YEP Assessment Submission</div>
+            <div class="text-[11px] text-sky-100/90 mt-0.5">Connected</div>
           </div>
         </div>
 
         <button type="button" onclick="openJudgePickerModal()"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white/15 hover:bg-white/25 border border-white/25 text-white rounded-md text-xs font-semibold transition cursor-pointer">
-          <span>Juri Aktif:</span>
-          <span id="activeJudgeBadge" class="px-2 py-0.5 rounded bg-amber-300 text-slate-900 font-extrabold">Belum Dipilih</span>
+          <span>Active Judges:</span>
+          <span id="activeJudgeBadge" class="px-2 py-0.5 rounded bg-amber-300 text-slate-900 font-extrabold">None Selected</span>
         </button>
       </nav>
 
       <div class="py-6 sm:py-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span id="candidateNoTag" class="inline-block px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-white/15 border border-white/20 text-sky-50 mb-2">
-            Peserta #-
+            Candidate #-
           </span>
-          <h1 id="candidateNameTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Memuat Nama Peserta...</h1>
+          <h1 id="candidateNameTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Loading Participant Names...</h1>
           <p id="candidateNipSub" class="text-xs sm:text-sm text-sky-100 font-mono mt-1">NIP: -</p>
         </div>
 
@@ -97,10 +97,10 @@
             <tr class="bg-[#0e78a8] text-white font-bold">
               <th rowspan="2" class="py-2.5 px-3 border border-[#09597d] text-center w-14 align-middle">No</th>
               <th rowspan="2" class="py-2.5 px-4 border border-[#09597d] align-middle min-w-[260px]">Items</th>
-              <th rowspan="2" class="py-2.5 px-4 border border-[#09597d] align-middle min-w-[300px]">Jawaban Peserta</th>
+              <th rowspan="2" class="py-2.5 px-4 border border-[#09597d] align-middle min-w-[300px]">Participant Response</th>
               <th colspan="5" class="py-1.5 px-2 border border-[#09597d] text-center">Score</th>
               <th rowspan="2" class="py-2.5 px-2.5 border border-[#09597d] text-center w-20 align-middle">Average</th>
-              <th rowspan="2" class="py-2.5 px-2.5 border border-[#09597d] text-center w-20 align-middle">Bobot</th>
+              <th rowspan="2" class="py-2.5 px-2.5 border border-[#09597d] text-center w-20 align-middle">Score Weight</th>
               <th rowspan="2" class="py-2.5 px-3 border border-[#09597d] text-center w-24 align-middle">
                 <div>Final score</div>
                 <div class="text-[11px] font-extrabold text-amber-200 mt-0.5">100,00</div>
@@ -118,7 +118,7 @@
           <tfoot>
             <tr class="bg-slate-100 font-extrabold text-slate-900">
               <td colspan="8" class="py-3 px-4 border border-slate-300 text-right uppercase tracking-wider text-xs">
-                Total Final Score (Maksimal 100,00)
+                Total Final Score (Maximum 100,00)
               </td>
               <td id="footAvg" class="py-3 px-2 border border-slate-300 text-center text-slate-700">-</td>
               <td id="footBobot" class="py-3 px-2 border border-slate-300 text-center text-slate-700">100,00</td>
@@ -130,8 +130,8 @@
 
       <div class="px-5 py-4 bg-[#f8fbfd] border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="text-xs">
-          <span class="font-bold text-slate-600">Penilai:</span>
-          <span id="statusJudgeText" class="font-extrabold text-[#0b5c8a]">Belum Dipilih</span>
+          <span class="font-bold text-slate-600">Judge:</span>
+          <span id="statusJudgeText" class="font-extrabold text-[#0b5c8a]">None Selected</span>
           <span class="mx-2 text-slate-300">|</span>
           <span class="font-bold text-slate-600">Final Score:</span>
           <span id="statusFinalText" class="font-extrabold text-emerald-700 text-sm">0,00</span>
@@ -140,11 +140,11 @@
 
         <div class="flex items-center gap-2">
           <a href="https://Bapperidapkl.github.io/2026YEP/" class="px-4 py-2 rounded-md border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition">
-            Kembali
+            Back
           </a>
           <button type="submit" id="btnSubmitScore"
             class="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer">
-            Simpan ke Spreadsheet
+            Save
           </button>
         </div>
       </div>
@@ -156,22 +156,22 @@
   <div id="saveSuccessModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
     <div class="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="bg-emerald-600 px-5 py-4 text-white">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Konfirmasi Penyimpanan</span>
-        <h3 class="text-lg font-extrabold mt-0.5">Data Berhasil Disimpan</h3>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">Confirm Save</span>
+        <h3 class="text-lg font-extrabold mt-0.5">Data Saved Successfully</h3>
       </div>
       <div class="p-5 space-y-4">
         <p id="saveModalSummary" class="text-sm text-slate-600 leading-relaxed">
-          Nilai peserta telah berhasil disimpan ke spreadsheet.
+         Participant scores have been successfully
         </p>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeSaveSuccessModal()"
             class="px-4 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-xs cursor-pointer text-center">
-            Edit Nilai
+            Edit Score
           </button>
           <a href="https://Bapperidapkl.github.io/2026YEP/"
             class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold transition shadow-xs text-center">
-            Ke Database Peserta
+            Save Score
           </a>
         </div>
       </div>
@@ -182,11 +182,11 @@
   <div id="judgePickerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/65 backdrop-blur-xs">
     <div class="bg-white w-full max-w-md rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="sscasn-hero px-5 py-4 text-white">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-100">Identitas Penilai</span>
-        <h3 class="text-lg font-extrabold mt-0.5">Masuk Sebagai Siapa?</h3>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-100">Assessor Identity</span>
+        <h3 class="text-lg font-extrabold mt-0.5">Who are you signing in as?</h3>
       </div>
       <div class="p-5 space-y-3">
-        <p class="text-xs text-slate-500">Pilih peran juri sebelum menginput nilai peserta ini.</p>
+        <p class="text-xs text-slate-500">Please select a judge role before entering this participant's score</p>
 
         <button type="button" onclick="chooseJudge('juri1')"
           class="w-full flex items-center justify-between p-3.5 rounded-lg border border-slate-200 hover:border-[#0e78a8] hover:bg-sky-50 transition cursor-pointer">
