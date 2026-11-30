@@ -433,7 +433,7 @@
     }
 
     function renderCandidateInfo() {
-      document.getElementById('candidateNoTag').textContent = `Peserta #${candidateData.no || '-'}`;
+      document.getElementById('candidateNoTag').textContent = `Candidate #${candidateData.no || '-'}`;
       document.getElementById('candidateNameTitle').textContent = candidateData.name || '-';
       document.getElementById('candidateNipSub').textContent = `NIP: ${candidateData.nip || '-'}`;
 
@@ -451,7 +451,7 @@
           </a>
         `;
       } else {
-        certBox.innerHTML = `<span class="inline-block px-3 py-1.5 rounded bg-white/15 text-sky-100 text-xs font-semibold">Tidak Ada Sertifikat</span>`;
+        certBox.innerHTML = `<span class="inline-block px-3 py-1.5 rounded bg-white/15 text-sky-100 text-xs font-semibold">Certificate Unavailable</span>`;
       }
     }
 
