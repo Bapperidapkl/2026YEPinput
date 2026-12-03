@@ -145,10 +145,6 @@
           <a href="https://Bapperidapkl.github.io/2026YEP/" class="px-4 py-2 rounded-md border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition">
             Back
           </a>
-          <button type="button" id="btnEditScore" onclick="enableEditMode()"
-            class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-xs cursor-pointer">
-            Edit
-          </button>
           <button type="submit" id="btnSubmitScore"
             class="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer">
             Save
@@ -172,7 +168,7 @@
         </p>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
-          <button type="button" onclick="editFromModal()"
+          <button type="button" onclick="closeSaveSuccessModal()"
             class="px-4 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-xs cursor-pointer text-center">
             Edit Score
           </button>
@@ -361,7 +357,6 @@
     let activeJudge = null;
     let candidateData = loadInitialCandidate();
     let itemScores = {};
-    let isFormLocked = false;
 
     function getCandidateKey() {
       const no = String(candidateData.no || '').trim();
@@ -405,6 +400,7 @@
       };
       writeAllScoreHistory(allHistory);
       updateJudgeModalStatuses();
+      updateHistoryStatusUI();
     }
 
     function updateJudgeModalStatuses() {
@@ -414,7 +410,7 @@
         const rec = getSavedRecord(jKey);
         if (rec && rec.items && Object.keys(rec.items).length > 0) {
           const scoreTxt = formatIdNum(rec.nilai || 0);
-          el.textContent = `Sudah dinilai (Skor: ${scoreTxt}) — Klik untuk lihat/edit`;
+          el.textContent = `Sudah dinilai (Skor: ${scoreTxt}) — Klik untuk lihat/edit langsung`;
           el.className = 'text-[11px] font-bold text-emerald-600';
         } else {
           el.textContent = 'Belum dinilai';
@@ -423,16 +419,14 @@
       });
     }
 
-    function applyLockState(lock) {
-      isFormLocked = Boolean(lock);
-      const editBtn = document.getElementById('btnEditScore');
-      const submitBtn = document.getElementById('btnSubmitScore');
+    function updateHistoryStatusUI() {
       const badgeEl = document.getElementById('statusHistoryBadge');
+      const submitBtn = document.getElementById('btnSubmitScore');
 
       if (!activeJudge) {
-        editBtn.classList.add('hidden');
         badgeEl.textContent = 'Belum Dinilai';
         badgeEl.className = 'inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold';
+        submitBtn.textContent = 'Save';
         return;
       }
 
@@ -440,41 +434,14 @@
       const hasHistory = Boolean(existing && existing.items && Object.keys(existing.items).length > 0);
 
       if (hasHistory) {
-        badgeEl.textContent = isFormLocked ? 'Sudah Dinilai (Terkunci)' : 'Mode Edit Aktif';
-        badgeEl.className = isFormLocked
-          ? 'inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold'
-          : 'inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold';
-        editBtn.classList.toggle('hidden', !isFormLocked);
+        badgeEl.textContent = 'Sudah Dinilai (Bisa Diedit)';
+        badgeEl.className = 'inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold';
+        submitBtn.textContent = 'Update Score';
       } else {
         badgeEl.textContent = 'Belum Dinilai';
         badgeEl.className = 'inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold';
-        editBtn.classList.add('hidden');
+        submitBtn.textContent = 'Save';
       }
-
-      submitBtn.disabled = isFormLocked;
-      submitBtn.classList.toggle('opacity-50', isFormLocked);
-      submitBtn.classList.toggle('cursor-not-allowed', isFormLocked);
-      submitBtn.textContent = hasHistory ? 'Update Score' : 'Save';
-
-      document.querySelectorAll('#rubricBody input[type="radio"]').forEach(radio => {
-        radio.disabled = isFormLocked;
-      });
-    }
-
-    function enableEditMode() {
-      if (!activeJudge) {
-        openJudgePickerModal();
-        return;
-      }
-      applyLockState(false);
-      const msgEl = document.getElementById('saveStatusMsg');
-      msgEl.className = 'text-xs mt-1 text-amber-700 font-semibold block';
-      msgEl.textContent = `Mode edit aktif untuk ${JUDGE_NAMES[activeJudge]}. Silakan ubah nilai lalu klik Update Score.`;
-    }
-
-    function editFromModal() {
-      closeSaveSuccessModal();
-      enableEditMode();
     }
 
     async function syncHistoryFromRemoteSheet() {
@@ -514,7 +481,7 @@
           if (rec && rec.items) {
             itemScores = { ...rec.items };
             renderRubric();
-            applyLockState(true);
+            updateHistoryStatusUI();
           }
         }
       } catch {
@@ -607,7 +574,7 @@
             itemScores = (rec && rec.items) ? { ...rec.items } : {};
           }
           renderRubric();
-          applyLockState(Boolean(activeJudge && getSavedRecord(activeJudge)));
+          updateHistoryStatusUI();
           updateJudgeModalStatuses();
         }
       } catch (err) {
@@ -663,13 +630,13 @@
       if (saved && saved.items && Object.keys(saved.items).length > 0) {
         itemScores = { ...saved.items };
         renderRubric();
-        applyLockState(true);
+        updateHistoryStatusUI();
         msgEl.className = 'text-xs mt-1 text-emerald-700 font-semibold block';
-        msgEl.textContent = `Riwayat nilai ${label} dimuat (Skor: ${formatIdNum(saved.nilai || 0)}). Klik tombol Edit untuk mengubah nilai.`;
+        msgEl.textContent = `Riwayat nilai ${label} dimuat (Skor: ${formatIdNum(saved.nilai || 0)}). Klik langsung lingkaran nilai untuk mengubah.`;
       } else {
         itemScores = {};
         renderRubric();
-        applyLockState(false);
+        updateHistoryStatusUI();
         msgEl.className = 'text-xs mt-1 hidden';
         msgEl.textContent = '';
       }
@@ -733,7 +700,7 @@
           const checkedVal = Number(itemScores[item.id]);
           const radios = [1, 2, 3, 4, 5].map(n => `
             <td class="py-2.5 px-2 border border-slate-200 text-center align-middle">
-              <input type="radio" name="item_${item.id}" value="${n}" ${checkedVal === n ? 'checked' : ''} ${isFormLocked ? 'disabled' : ''}
+              <input type="radio" name="item_${item.id}" value="${n}" ${checkedVal === n ? 'checked' : ''}
                 onchange="setItemScore('${item.id}', ${n})"
                 class="w-4 h-4 accent-[#0e78a8] cursor-pointer">
             </td>
@@ -762,7 +729,6 @@
     }
 
     function setItemScore(itemId, val) {
-      if (isFormLocked) return;
       itemScores[itemId] = Number(val);
       recalculate();
     }
@@ -839,7 +805,6 @@
       }
 
       const btn = document.getElementById('btnSubmitScore');
-      const prevBtnText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
@@ -862,13 +827,12 @@
         });
 
         saveRecordToHistory(activeJudge, itemScores, calc.totalFinal);
-        applyLockState(true);
 
         const judgeLabel = JUDGE_NAMES[activeJudge] || activeJudge;
         const scoreLabel = formatIdNum(calc.totalFinal);
 
         msgEl.className = 'text-xs mt-1 text-emerald-700 font-semibold block';
-        msgEl.textContent = `Nilai ${scoreLabel} (${judgeLabel}) untuk ${candidateData.name} tersimpan. Klik Edit untuk mengubah.`;
+        msgEl.textContent = `Nilai ${scoreLabel} (${judgeLabel}) untuk ${candidateData.name} tersimpan.`;
 
         openSaveSuccessModal(
           `${judgeLabel}'s assessment for participant "${candidateData.name}" with a score of ${scoreLabel} has been submitted.`
@@ -877,8 +841,8 @@
         msgEl.className = 'text-xs mt-1 text-rose-600 font-semibold block';
         msgEl.textContent = `Gagal mengirim ke spreadsheet: ${err.message}`;
       } finally {
-        btn.textContent = prevBtnText;
-        applyLockState(isFormLocked);
+        btn.disabled = false;
+        updateHistoryStatusUI();
       }
     }
 
