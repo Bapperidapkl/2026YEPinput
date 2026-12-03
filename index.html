@@ -133,15 +133,22 @@
           <span class="font-bold text-slate-600">Judge:</span>
           <span id="statusJudgeText" class="font-extrabold text-[#0b5c8a]">None Selected</span>
           <span class="mx-2 text-slate-300">|</span>
+          <span class="font-bold text-slate-600">Status:</span>
+          <span id="statusHistoryBadge" class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold">Belum Dinilai</span>
+          <span class="mx-2 text-slate-300">|</span>
           <span class="font-bold text-slate-600">Final Score:</span>
           <span id="statusFinalText" class="font-extrabold text-emerald-700 text-sm">0,00</span>
           <p id="saveStatusMsg" class="text-xs mt-1 hidden"></p>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <a href="https://Bapperidapkl.github.io/2026YEP/" class="px-4 py-2 rounded-md border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition">
             Back
           </a>
+          <button type="button" id="btnEditScore" onclick="enableEditMode()"
+            class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-xs cursor-pointer">
+            Edit
+          </button>
           <button type="submit" id="btnSubmitScore"
             class="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm cursor-pointer">
             Save
@@ -161,11 +168,11 @@
       </div>
       <div class="p-5 space-y-4">
         <p id="saveModalSummary" class="text-sm text-slate-600 leading-relaxed">
-         Participant scores have been successfully
+          Participant scores have been successfully
         </p>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
-          <button type="button" onclick="closeSaveSuccessModal()"
+          <button type="button" onclick="editFromModal()"
             class="px-4 py-2.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs sm:text-sm font-extrabold transition shadow-xs cursor-pointer text-center">
             Edit Score
           </button>
@@ -190,19 +197,28 @@
 
         <button type="button" onclick="chooseJudge('juri1')"
           class="w-full flex items-center justify-between p-3.5 rounded-lg border border-slate-200 hover:border-[#0e78a8] hover:bg-sky-50 transition cursor-pointer">
-          <span class="font-extrabold text-sm text-slate-800">Juri 1</span>
+          <div class="text-left">
+            <span class="font-extrabold text-sm text-slate-800 block">Juri 1</span>
+            <span id="judgeStatus_juri1" class="text-[11px] font-semibold text-slate-400">Belum dinilai</span>
+          </div>
           <span class="px-3 py-1 rounded bg-[#0e78a8] text-white text-xs font-bold">Pilih Juri 1</span>
         </button>
 
         <button type="button" onclick="chooseJudge('juri2')"
           class="w-full flex items-center justify-between p-3.5 rounded-lg border border-slate-200 hover:border-[#0e78a8] hover:bg-sky-50 transition cursor-pointer">
-          <span class="font-extrabold text-sm text-slate-800">Juri 2</span>
+          <div class="text-left">
+            <span class="font-extrabold text-sm text-slate-800 block">Juri 2</span>
+            <span id="judgeStatus_juri2" class="text-[11px] font-semibold text-slate-400">Belum dinilai</span>
+          </div>
           <span class="px-3 py-1 rounded bg-[#0e78a8] text-white text-xs font-bold">Pilih Juri 2</span>
         </button>
 
         <button type="button" onclick="chooseJudge('juri3')"
           class="w-full flex items-center justify-between p-3.5 rounded-lg border border-slate-200 hover:border-[#0e78a8] hover:bg-sky-50 transition cursor-pointer">
-          <span class="font-extrabold text-sm text-slate-800">Juri 3</span>
+          <div class="text-left">
+            <span class="font-extrabold text-sm text-slate-800 block">Juri 3</span>
+            <span id="judgeStatus_juri3" class="text-[11px] font-semibold text-slate-400">Belum dinilai</span>
+          </div>
           <span class="px-3 py-1 rounded bg-[#0e78a8] text-white text-xs font-bold">Pilih Juri 3</span>
         </button>
       </div>
@@ -213,6 +229,7 @@
     const DATABASE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZVeHOlJtPJGD0aFkzXjDtTY3fNVd9U7lmHxhsLLIHx-urAxw1SRtZSk1Pf4a5RzQt/exec';
     const PENILAIAN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZVeHOlJtPJGD0aFkzXjDtTY3fNVd9U7lmHxhsLLIHx-urAxw1SRtZSk1Pf4a5RzQt/exec';
     const SELECTED_CANDIDATE_KEY = 'yep2026_selected_candidate';
+    const SCORE_HISTORY_STORAGE_KEY = 'yep2026_score_history_v1';
 
     const JUDGE_NAMES = {
       juri1: 'Juri 1',
@@ -344,6 +361,166 @@
     let activeJudge = null;
     let candidateData = loadInitialCandidate();
     let itemScores = {};
+    let isFormLocked = false;
+
+    function getCandidateKey() {
+      const no = String(candidateData.no || '').trim();
+      const nip = String(candidateData.nip || '').trim();
+      const name = String(candidateData.name || '').trim().toLowerCase();
+      return `${no}__${nip && nip !== '-' ? nip : name}`;
+    }
+
+    function readAllScoreHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(SCORE_HISTORY_STORAGE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function writeAllScoreHistory(allHistory) {
+      try {
+        localStorage.setItem(SCORE_HISTORY_STORAGE_KEY, JSON.stringify(allHistory));
+      } catch (err) {
+        console.warn('Gagal menyimpan history ke localStorage:', err.message);
+      }
+    }
+
+    function getSavedRecord(judgeKey) {
+      if (!judgeKey) return null;
+      const allHistory = readAllScoreHistory();
+      const candKey = getCandidateKey();
+      return (allHistory[candKey] && allHistory[candKey][judgeKey]) || null;
+    }
+
+    function saveRecordToHistory(judgeKey, scoresObj, finalScoreNum) {
+      if (!judgeKey) return;
+      const allHistory = readAllScoreHistory();
+      const candKey = getCandidateKey();
+      if (!allHistory[candKey]) allHistory[candKey] = {};
+      allHistory[candKey][judgeKey] = {
+        items: { ...scoresObj },
+        nilai: Number(finalScoreNum),
+        updatedAt: new Date().toISOString()
+      };
+      writeAllScoreHistory(allHistory);
+      updateJudgeModalStatuses();
+    }
+
+    function updateJudgeModalStatuses() {
+      ['juri1', 'juri2', 'juri3'].forEach(jKey => {
+        const el = document.getElementById(`judgeStatus_${jKey}`);
+        if (!el) return;
+        const rec = getSavedRecord(jKey);
+        if (rec && rec.items && Object.keys(rec.items).length > 0) {
+          const scoreTxt = formatIdNum(rec.nilai || 0);
+          el.textContent = `Sudah dinilai (Skor: ${scoreTxt}) — Klik untuk lihat/edit`;
+          el.className = 'text-[11px] font-bold text-emerald-600';
+        } else {
+          el.textContent = 'Belum dinilai';
+          el.className = 'text-[11px] font-semibold text-slate-400';
+        }
+      });
+    }
+
+    function applyLockState(lock) {
+      isFormLocked = Boolean(lock);
+      const editBtn = document.getElementById('btnEditScore');
+      const submitBtn = document.getElementById('btnSubmitScore');
+      const badgeEl = document.getElementById('statusHistoryBadge');
+
+      if (!activeJudge) {
+        editBtn.classList.add('hidden');
+        badgeEl.textContent = 'Belum Dinilai';
+        badgeEl.className = 'inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold';
+        return;
+      }
+
+      const existing = getSavedRecord(activeJudge);
+      const hasHistory = Boolean(existing && existing.items && Object.keys(existing.items).length > 0);
+
+      if (hasHistory) {
+        badgeEl.textContent = isFormLocked ? 'Sudah Dinilai (Terkunci)' : 'Mode Edit Aktif';
+        badgeEl.className = isFormLocked
+          ? 'inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold'
+          : 'inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold';
+        editBtn.classList.toggle('hidden', !isFormLocked);
+      } else {
+        badgeEl.textContent = 'Belum Dinilai';
+        badgeEl.className = 'inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold';
+        editBtn.classList.add('hidden');
+      }
+
+      submitBtn.disabled = isFormLocked;
+      submitBtn.classList.toggle('opacity-50', isFormLocked);
+      submitBtn.classList.toggle('cursor-not-allowed', isFormLocked);
+      submitBtn.textContent = hasHistory ? 'Update Score' : 'Save';
+
+      document.querySelectorAll('#rubricBody input[type="radio"]').forEach(radio => {
+        radio.disabled = isFormLocked;
+      });
+    }
+
+    function enableEditMode() {
+      if (!activeJudge) {
+        openJudgePickerModal();
+        return;
+      }
+      applyLockState(false);
+      const msgEl = document.getElementById('saveStatusMsg');
+      msgEl.className = 'text-xs mt-1 text-amber-700 font-semibold block';
+      msgEl.textContent = `Mode edit aktif untuk ${JUDGE_NAMES[activeJudge]}. Silakan ubah nilai lalu klik Update Score.`;
+    }
+
+    function editFromModal() {
+      closeSaveSuccessModal();
+      enableEditMode();
+    }
+
+    async function syncHistoryFromRemoteSheet() {
+      const params = new URLSearchParams(window.location.search);
+      const no = String(params.get('no') || candidateData.no || '').trim();
+      const name = String(params.get('name') || candidateData.name || '').trim();
+      const nip = String(params.get('nip') || candidateData.nip || '').trim();
+      if (!no && !name && !nip) return;
+
+      try {
+        const url = `${PENILAIAN_SCRIPT_URL}?action=getScore&no=${encodeURIComponent(no)}&name=${encodeURIComponent(name)}&nip=${encodeURIComponent(nip)}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const records = Array.isArray(json) ? json : (Array.isArray(json.scores) ? json.scores : (Array.isArray(json.data) ? json.data : []));
+
+        let merged = false;
+        records.forEach(row => {
+          const rawJudge = String(row.juri || row.judge || row.role || '').toLowerCase().replace(/\s+/g, '');
+          const jKey = rawJudge.includes('1') ? 'juri1' : (rawJudge.includes('2') ? 'juri2' : (rawJudge.includes('3') ? 'juri3' : ''));
+          if (!jKey) return;
+
+          let parsedItems = {};
+          if (row.detail_items) {
+            parsedItems = typeof row.detail_items === 'string' ? JSON.parse(row.detail_items) : row.detail_items;
+          }
+          if (parsedItems && typeof parsedItems === 'object' && Object.keys(parsedItems).length > 0) {
+            const existing = getSavedRecord(jKey);
+            if (!existing) {
+              saveRecordToHistory(jKey, parsedItems, Number(row.nilai || 0));
+              merged = true;
+            }
+          }
+        });
+
+        if (merged && activeJudge) {
+          const rec = getSavedRecord(activeJudge);
+          if (rec && rec.items) {
+            itemScores = { ...rec.items };
+            renderRubric();
+            applyLockState(true);
+          }
+        }
+      } catch {
+        // Endpoint GET opsional; jika belum didukung, tetap gunakan localStorage
+      }
+    }
 
     function pickField(obj, keys, fallback = '') {
       if (!obj || typeof obj !== 'object') return fallback;
@@ -425,7 +602,13 @@
             )
           };
           renderCandidateInfo();
+          if (activeJudge) {
+            const rec = getSavedRecord(activeJudge);
+            itemScores = (rec && rec.items) ? { ...rec.items } : {};
+          }
           renderRubric();
+          applyLockState(Boolean(activeJudge && getSavedRecord(activeJudge)));
+          updateJudgeModalStatuses();
         }
       } catch (err) {
         console.warn('Sinkronisasi data peserta dari database:', err.message);
@@ -456,6 +639,7 @@
     }
 
     function openJudgePickerModal() {
+      updateJudgeModalStatuses();
       const m = document.getElementById('judgePickerModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -472,6 +656,24 @@
       const label = JUDGE_NAMES[judgeKey] || judgeKey;
       document.getElementById('activeJudgeBadge').textContent = label;
       document.getElementById('statusJudgeText').textContent = label;
+
+      const saved = getSavedRecord(judgeKey);
+      const msgEl = document.getElementById('saveStatusMsg');
+
+      if (saved && saved.items && Object.keys(saved.items).length > 0) {
+        itemScores = { ...saved.items };
+        renderRubric();
+        applyLockState(true);
+        msgEl.className = 'text-xs mt-1 text-emerald-700 font-semibold block';
+        msgEl.textContent = `Riwayat nilai ${label} dimuat (Skor: ${formatIdNum(saved.nilai || 0)}). Klik tombol Edit untuk mengubah nilai.`;
+      } else {
+        itemScores = {};
+        renderRubric();
+        applyLockState(false);
+        msgEl.className = 'text-xs mt-1 hidden';
+        msgEl.textContent = '';
+      }
+
       closeJudgePickerModal();
     }
 
@@ -531,7 +733,7 @@
           const checkedVal = Number(itemScores[item.id]);
           const radios = [1, 2, 3, 4, 5].map(n => `
             <td class="py-2.5 px-2 border border-slate-200 text-center align-middle">
-              <input type="radio" name="item_${item.id}" value="${n}" ${checkedVal === n ? 'checked' : ''}
+              <input type="radio" name="item_${item.id}" value="${n}" ${checkedVal === n ? 'checked' : ''} ${isFormLocked ? 'disabled' : ''}
                 onchange="setItemScore('${item.id}', ${n})"
                 class="w-4 h-4 accent-[#0e78a8] cursor-pointer">
             </td>
@@ -560,6 +762,7 @@
     }
 
     function setItemScore(itemId, val) {
+      if (isFormLocked) return;
       itemScores[itemId] = Number(val);
       recalculate();
     }
@@ -636,6 +839,7 @@
       }
 
       const btn = document.getElementById('btnSubmitScore');
+      const prevBtnText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
@@ -657,11 +861,14 @@
           body: payload.toString()
         });
 
+        saveRecordToHistory(activeJudge, itemScores, calc.totalFinal);
+        applyLockState(true);
+
         const judgeLabel = JUDGE_NAMES[activeJudge] || activeJudge;
         const scoreLabel = formatIdNum(calc.totalFinal);
 
         msgEl.className = 'text-xs mt-1 text-emerald-700 font-semibold block';
-        msgEl.textContent = `Nilai ${scoreLabel} (${judgeLabel}) untuk ${candidateData.name} berhasil disimpan ke spreadsheet.`;
+        msgEl.textContent = `Nilai ${scoreLabel} (${judgeLabel}) untuk ${candidateData.name} tersimpan. Klik Edit untuk mengubah.`;
 
         openSaveSuccessModal(
           `${judgeLabel}'s assessment for participant "${candidateData.name}" with a score of ${scoreLabel} has been submitted.`
@@ -670,8 +877,8 @@
         msgEl.className = 'text-xs mt-1 text-rose-600 font-semibold block';
         msgEl.textContent = `Gagal mengirim ke spreadsheet: ${err.message}`;
       } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save';
+        btn.textContent = prevBtnText;
+        applyLockState(isFormLocked);
       }
     }
 
@@ -684,7 +891,9 @@
 
     renderCandidateInfo();
     renderRubric();
+    updateJudgeModalStatuses();
     syncCandidateFromDatabaseSheet();
+    syncHistoryFromRemoteSheet();
     openJudgePickerModal();
   </script>
 </body>
